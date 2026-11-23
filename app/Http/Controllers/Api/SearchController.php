@@ -3,15 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Attribute;
 use App\Models\Club;
 use App\Models\Player;
-use App\Models\PlayerAttributeRating;
-use App\Support\OverallConfig;
-use App\Support\Seed;
+use App\Models\PlayerOverall;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\PlayerOverall;
 
 class SearchController extends Controller
 {
@@ -76,74 +72,9 @@ class SearchController extends Controller
             ->limit(8)
             ->get();
 
-        $attributes = Attribute::query()
-            ->select('id', 'key')
-            ->orderBy('key')
-            ->get();
-
-        $attributeIds = $attributes->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $attributeKeysById = $attributes->mapWithKeys(fn ($attr) => [(int) $attr->id => (string) $attr->key]);
-
-        $playerIds = $playerRows->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        $ratingsByPlayer = [];
-        if (!empty($playerIds) && !empty($attributeIds)) {
-            $ratingRows = PlayerAttributeRating::query()
-                ->select('player_id', 'attribute_id', 'rating')
-                ->whereIn('player_id', $playerIds)
-                ->whereIn('attribute_id', $attributeIds)
-                ->get();
-
-            foreach ($ratingRows as $row) {
-                $pid = (int) $row->player_id;
-                $aid = (int) $row->attribute_id;
-
-                if (!isset($ratingsByPlayer[$pid])) {
-                    $ratingsByPlayer[$pid] = [];
-                }
-
-                $ratingsByPlayer[$pid][$aid] = (float) $row->rating;
-            }
-        }
-
         $players = $playerRows
-            ->map(function ($player) use ($attributes, $attributeKeysById, $ratingsByPlayer) {
+            ->map(function ($player) {
                 $pid = (int) $player->id;
-                $posCode = strtoupper((string) ($player->position ?? ''));
-
-                $ratingsByKey = [];
-
-                foreach ($attributes as $attr) {
-                    $aid = (int) $attr->id;
-                    $key = $attributeKeysById[$aid] ?? null;
-
-                    if ($key === null) {
-                        continue;
-                    }
-
-                    $ratingsByKey[$key] = $ratingsByPlayer[$pid][$aid] ?? (float) Seed::for($posCode, $key);
-                }
-
-                $axisConfigKey = $posCode === 'GK'
-                    ? 'zcout_attributes.gk_axes'
-                    : 'zcout_attributes.outfield_axes';
-
-                $radarAxes = collect(config($axisConfigKey, []))
-                    ->map(function (array $attributeKeys, string $axisKey) use ($ratingsByKey) {
-                        $values = collect($attributeKeys)
-                            ->map(fn (string $attributeKey) => $ratingsByKey[$attributeKey] ?? null)
-                            ->filter(fn ($value) => is_numeric($value))
-                            ->values();
-
-                        return [
-                            'key' => $axisKey,
-                            'value' => $values->isNotEmpty()
-                                ? round((float) $values->avg(), 1)
-                                : 0.0,
-                        ];
-                    })
-                    ->values()
-                    ->all();
 
                 $persistedOverall = PlayerOverall::query()
                     ->where('player_id', $pid)
@@ -180,6 +111,7 @@ class SearchController extends Controller
             ->values()
             ->map(function ($player) {
                 unset($player['match_rank']);
+
                 return $player;
             });
 
