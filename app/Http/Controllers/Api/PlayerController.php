@@ -6,6 +6,7 @@ use App\Actions\Players\BuildPlayerProfilePayloadAction;
 use App\Actions\Rankings\ResolveFeaturedPlayerAction;
 use App\Http\Controllers\Controller;
 use App\Models\Player;
+use App\Services\Ranking\AttributeRankingService;
 use Illuminate\Http\Request;
 
 class PlayerController extends Controller
@@ -38,8 +39,10 @@ class PlayerController extends Controller
         );
     }
 
-    public function show(Player $player, ?int $rank = null)
+    public function show(Player $player, AttributeRankingService $rankingService)
     {
+        $rank = $rankingService->getRank('overall', $player->id);
+
         return response()->json(
             $this->buildPlayerProfilePayloadAction->execute($player, $rank)
         );
