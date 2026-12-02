@@ -36,7 +36,7 @@ services:
     pgsql:
         image: 'postgres:18-alpine'
         ports:
-          - "55432:5432"
+          - "${FORWARD_DB_PORT:-55432}:5432"
 
         environment:
             PGPASSWORD: '${DB_PASSWORD:-secret}'
