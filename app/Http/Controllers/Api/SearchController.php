@@ -70,15 +70,16 @@ class SearchController extends Controller
             ->orderBy('match_rank')
             ->orderByRaw('COALESCE(players.manual_display_name, players.fd_name, players.name)')
             ->limit(8)
+            ->with('overall')
             ->get();
+
+
 
         $players = $playerRows
             ->map(function ($player) {
                 $pid = (int) $player->id;
 
-                $persistedOverall = PlayerOverall::query()
-                    ->where('player_id', $pid)
-                    ->first();
+                $persistedOverall = $player->overall;
 
                 $overall = $persistedOverall
                     ? (float) $persistedOverall->overall

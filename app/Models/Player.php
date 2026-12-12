@@ -133,4 +133,8 @@ class Player extends Model
     {
         return $this->hasOne(PlayerArchetype::class);
     }
+
+    public function overall() {
+        return $this->hasOne(PlayerOverall::class);
+    }
 }

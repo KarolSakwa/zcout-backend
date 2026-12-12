@@ -185,4 +185,65 @@ class SearchControllerTest extends TestCase
             ->assertJsonPath('players', [])
             ->assertJsonPath('clubs', []);
     }
+
+    public function test_search_fetches_player_overalls_without_n_plus_one(): void
+    {
+        $positionId = DB::table('positions')->insertGetId([
+            'short_label' => 'RW',
+            'key' => 'rw',
+            'label' => 'Right Winger',
+        ]);
+
+        $playerAId = DB::table('players')->insertGetId([
+            'name' => 'Overall Search Player',
+            'slug' => 'overall-search-player',
+            'fd_position_id' => $positionId,
+            'club_id' => null,
+        ]);
+
+        DB::table('player_overalls')->insert([
+            'player_id' => $playerAId,
+            'position' => 'ATT',
+            'overall' => 77.5,
+            'confidence' => 5.0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $playerBId = DB::table('players')->insertGetId([
+            'name' => 'Overall Search Player2',
+            'slug' => 'overall-search-player2',
+            'fd_position_id' => $positionId,
+            'club_id' => null,
+        ]);
+
+        DB::table('player_overalls')->insert([
+            'player_id' => $playerBId,
+            'position' => 'ATT',
+            'overall' => 79,
+            'confidence' => 6.0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::enableQueryLog();
+
+        $response = $this->getJson('/api/search?q=Overall+Search+Player');
+
+        $queryLog = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $playerOverallsQueryCount = 0;
+        foreach ($queryLog as $item) {
+            if (str_contains($item['query'], 'player_overalls')) {
+                $playerOverallsQueryCount ++;
+            }
+        }
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'players');
+        $this->assertSame(1, $playerOverallsQueryCount);
+
+
+    }
 }
