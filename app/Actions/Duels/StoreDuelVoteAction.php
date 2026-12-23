@@ -177,9 +177,6 @@ final class StoreDuelVoteAction
             'popularity' => [
                 'player_a_id' => $context->duelPlayerAId,
                 'player_b_id' => $context->duelPlayerBId,
-                'votes_a' => $votesForDuelPlayerA,
-                'votes_b' => $votesForDuelPlayerB,
-                'votes_total' => $votesForDuelPlayerA + $votesForDuelPlayerB,
             ],
         ];
     }
